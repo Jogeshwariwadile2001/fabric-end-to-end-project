@@ -48,7 +48,7 @@ Tables are split into three groups:
 - **PRO Domain (11 tables):** producers, program years, reports, registrations
 - **SP Domain (30 tables):** vendors, services, claims, pricing rules, contracts
 
-> **For students:** There is no live Power Platform connection in this environment. Run `nb_create_landing_tables` once to create all 51 Delta tables, then run `nb_insert_sample_data` to load 4 realistic rows per table. This simulates what the Dataverse connector would deliver in production.
+> **For students:** There is no live Power Platform connection in this environment. Run the notebooks in `create-tables/` to create all Delta tables, then run `insert-data/nb_insert_sample_data_common.ipynb` to load sample rows into the shared/platform tables. See the **Setup** section at the bottom of this file for the exact run order.
 
 ### lh_brz_plt
 
@@ -108,6 +108,67 @@ lh_gld_pro / lh_gld_sp   ← Gold, dimensional model (facts + dims)
       ▼
 Semantic models + Power BI reports
 ```
+
+## Setup — Run in This Order
+
+Follow these steps exactly when setting up the workspace for the first time (dev / course environment).
+
+---
+
+### Step 1 — Create landing tables (`lh_landing_d365`)
+
+Attach each notebook to the `lh_landing_d365` lakehouse before running.
+
+| Notebook | Tables created | Run order |
+|---|---|---|
+| `create-tables/nb_create_landing_common.ipynb` | 11 shared/platform tables | 1 |
+| `create-tables/nb_create_landing_pro.ipynb` | 11 PRO domain tables | 2 |
+| `create-tables/nb_create_landing_sp_1.ipynb` | SP tables batch 1 | 3 |
+| `create-tables/nb_create_landing_sp_2.ipynb` | SP tables batch 2 | 4 |
+| `create-tables/nb_create_landing_sp_3.ipynb` | SP tables batch 3 | 5 |
+| `create-tables/nb_create_landing_sp_4.ipynb` | SP tables batch 4 | 6 |
+| `create-tables/nb_create_landing_sp_5.ipynb` | SP tables batch 5 | 7 |
+
+All notebooks use `CREATE TABLE IF NOT EXISTS ... USING DELTA` — safe to re-run.
+
+---
+
+### Step 2 — Insert sample data into landing (`lh_landing_d365`)
+
+> **Note:** Only the common (shared/platform) notebook is stable. The PRO and SP insert notebooks have known issues and should not be run yet.
+
+| Notebook | Action |
+|---|---|
+| `insert-data/nb_insert_sample_data_common.ipynb` | **Run this** — inserts 4 rows into each of the 11 shared tables |
+| `insert-data/nb_insert_sample_data_pro.ipynb` | Skip — has issues |
+| `insert-data/nb_insert_sample_data_sp_*.ipynb` | Skip — has issues |
+
+---
+
+### Step 3 — Create control tables (`sqldb_plt`)
+
+Run against the `sqldb_plt` SQL database in Azure Data Studio or the Fabric SQL editor.
+
+```
+create-ctl-tables/create_all_ctl_tables.sql
+```
+
+Creates all 11 control tables with correct schemas, indexes, and foreign keys. Idempotent — uses `IF NOT EXISTS`.
+
+---
+
+### Step 4 — Insert control table reference data (`sqldb_plt`)
+
+Run in order against `sqldb_plt`:
+
+| File | Contents | Run order |
+|---|---|---|
+| `insert-ctl-data/insert_all_ctl_data.sql` | `ctl_load_group` → `ctl_source_registry` → `ctl_watermark` → `ctl_target_object` → `ctl_object_dependency` → `ctl_dq_rules` → `ctl_recon_rule` | 1 |
+| `insert-ctl-data/02_insert_column_mapping.sql` | `ctl_column_mapping` (400+ rows, kept separate) | 2 |
+
+All inserts use `WHERE NOT EXISTS` — safe to re-run. The execution order within `insert_all_ctl_data.sql` matters: `ctl_load_group` must exist before `ctl_source_registry`, and `ctl_source_registry` before `ctl_watermark`.
+
+---
 
 ## Branch & Deployment
 
