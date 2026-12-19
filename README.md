@@ -1,3 +1,25 @@
+# Microsoft Fabric End-to-End Project — My Learning Journey
+
+Hi, I am Jogeshwari Vadile, a Data Engineer working with Microsoft Fabric, Azure, Databricks and PySpark.
+I forked this project to learn Microsoft Fabric end-to-end and I am adding my own notes and changes here.
+
+## What I am learning
+- Microsoft Fabric and OneLake basics
+- Lakehouse and medallion architecture (Bronze / Silver / Gold)
+- Data ingestion with Data Factory pipelines and Dataflows Gen2
+- Transformations with PySpark notebooks
+- Reporting with Power BI / Direct Lake
+
+## My notes
+### Day 1 — Fabric introduction
+- What I learned: [write 3-4 lines in your own words]
+- One thing I found confusing: [write it here]
+- One question I can now answer in an interview: [write it here]
+
+> Original project forked for learning. Credit to the original author.
+
+---
+
 # Microsoft Fabric — End-to-End Project
 
 Structured learning material for Microsoft Fabric, following the Medallion architecture pattern.
